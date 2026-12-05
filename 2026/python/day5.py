@@ -1,44 +1,24 @@
 #!/usr/bin/env python3
 
+from doctest import debug
 from typing import Callable
 
 from aoc import *
 
 def b_append(n: int) -> Callable[[int], int]:
-    def append(disp: int) -> int:
-        new_disp = (disp * 10) + n
-        if new_disp > 9999:
-            return disp
-        return new_disp
-    return append
+    return lambda disp: disp * 10 + n 
 
 def b_mult(n: int) -> Callable[[int], int]:
-    def mult(disp: int) -> int:
-        new_disp = disp * n
-        if new_disp > 9999:
-            return disp
-        return new_disp
-    return mult
+    return lambda disp: disp * n
 
 def b_div(n: int) -> Callable[[int], int]:
-    def div(disp: int) -> int:
-        if n == 0:
-            return disp
-        return disp // n
-    return div
+    return lambda disp: disp // n if n != 0 else disp
 
 def b_replace(a: str, b: str) -> Callable[[int], int]:
-    def inner(disp: int) -> int:
-        digits = str(disp)
-        digits = digits.replace(a, b)
-        return int(digits)
-    return inner
+    return lambda disp: int(str(disp).replace(a, b))
 
 def b_octal(disp: int) -> int:
-    new_dist = int(oct(disp)[2:])
-    if new_dist > 9999:
-        return disp
-    return new_dist
+    return int(oct(disp)[2:])
 
 def b_bksp(disp: int) -> int:
     return disp // 10
@@ -58,24 +38,21 @@ def button(b: str) -> Callable[[int], int]:
         return b_append(int(b[1]))
     else:
         raise ValueError(f'Unknown button: {b}')
-    
+
 def part1(input: str):
     buttons = [button(b) for b in input.split()]
-    reachable = {0: []}
-    queue = []
-    for b in buttons:
-        queue.append([0, b])
+    reachable = set([0])
+    queue = [(0,0)]
     while queue:
-        disp, b = queue.pop(0)
-        new_disp = b(disp)
-        if new_disp not in reachable:
-            path = reachable[disp]
-            if len(path) < 3:
-                reachable[new_disp] = path + [b]
-                for b2 in buttons:
-                    queue.append([new_disp, b2])
-    return sum(reachable.keys())
-
+        disp, depth = queue.pop(0)
+        if depth >= 3:
+            continue
+        for b in buttons:
+            new_disp = b(disp)
+            if new_disp not in reachable:
+                reachable.add(new_disp)
+                queue.append((new_disp, depth + 1))
+    return sum(reachable)
 
 def part2(input: str):
     buttons = [button(b) for b in input.split()]
@@ -85,7 +62,7 @@ def part2(input: str):
         disp = queue.pop()
         for b in buttons:
             new_disp = b(disp)
-            if new_disp not in reachable:
+            if new_disp < 10000 and new_disp not in reachable:
                 reachable.add(new_disp)
                 queue.append(new_disp)
     return sum(reachable)
